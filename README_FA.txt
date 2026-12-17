@@ -1,0 +1,25 @@
+# Bazelan Circle Calculator
+
+نسخه اندرویدی محاسبه قطر دایره از روی طول وتر و عمق کمان.
+
+## اجرا روی کامپیوتر
+Python 3 را نصب کنید و سپس:
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+## ساخت APK اندروید
+ساخت APK با Buildozer معمولاً روی Linux یا WSL انجام می‌شود:
+```bash
+pip install buildozer
+buildozer android debug
+```
+فایل APK در پوشه `bin` ساخته می‌شود.
+
+ورودی‌ها بر حسب میلی‌متر هستند. فرمول:
+D = (L² / (4h)) + h
+
+- L: طول وتر
+- h: عمق کمان
+- D: قطر دایره
