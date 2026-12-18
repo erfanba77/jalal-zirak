@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import os
+
 from kivy.app import App
 from kivy.core.text import LabelBase
 from kivy.lang import Builder
@@ -24,7 +26,13 @@ KV = r"""
 
     canvas.before:
         Color:
-            rgba: (0.055, 0.09, 0.16, 1)
+            rgba: (1, 1, 1, 1)
+        Rectangle:
+            source: app.background_image
+            pos: self.pos
+            size: self.size
+        Color:
+            rgba: (0.025, 0.05, 0.10, 0.64)
         Rectangle:
             pos: self.pos
             size: self.size
@@ -55,7 +63,7 @@ KV = r"""
 
         canvas.before:
             Color:
-                rgba: (0.10, 0.15, 0.24, 1)
+                rgba: (0.10, 0.15, 0.24, 0.86)
             RoundedRectangle:
                 pos: self.pos
                 size: self.size
@@ -137,7 +145,7 @@ KV = r"""
         spacing: dp(8)
         canvas.before:
             Color:
-                rgba: (0.10, 0.15, 0.24, 1)
+                rgba: (0.10, 0.15, 0.24, 0.86)
             RoundedRectangle:
                 pos: self.pos
                 size: self.size
@@ -217,6 +225,10 @@ class MainScreen(BoxLayout):
 class BazelanCircleApp(App):
     def fa_text(self, value):
         return fa(value)
+
+    @property
+    def background_image(self):
+        return os.path.join(os.path.dirname(__file__), "background.jpg")
 
     def build(self):
         font_path = os.path.join(os.path.dirname(__file__), "PersianFont.ttf")

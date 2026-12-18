@@ -16,6 +16,7 @@ pip install buildozer
 buildozer android debug
 ```
 فایل APK در پوشه `bin` ساخته می‌شود.
+عکس پس‌زمینه و آیکن برنامه از فایل‌های `background.jpg` و `icon.png` خوانده می‌شوند.
 
 ورودی‌ها بر حسب میلی‌متر هستند. فرمول:
 D = (L² / (4h)) + h
