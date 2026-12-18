@@ -65,6 +65,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt buildozer "Cython==0.29.37"
 
+      - name: Configure libtool compatibility for Android
+        run: |
+          printf 'ACLOCAL_PATH=%s\n' "$GITHUB_WORKSPACE/.github/m4${ACLOCAL_PATH:+:$ACLOCAL_PATH}" >> "$GITHUB_ENV"
+
       - name: Build debug APK
         run: buildozer -v android debug
 
