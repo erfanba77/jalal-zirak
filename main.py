@@ -3,9 +3,11 @@ import math
 import os
 
 from kivy.app import App
+from kivy.clock import Clock
 from kivy.core.text import LabelBase
 from kivy.lang import Builder
 from kivy.metrics import dp
+from kivy.uix.screenmanager import Screen, ScreenManager
 from kivy.uix.boxlayout import BoxLayout
 
 try:
@@ -13,7 +15,7 @@ try:
     from bidi.algorithm import get_display
 
     def fa(text):
-        return get_display(arabic_reshaper.reshape(str(text)))
+        return get_display(arabic_reshaper.reshape(str(text)), base_dir="R")
 except Exception:
     def fa(text):
         return str(text)
@@ -26,7 +28,7 @@ def parse_measurement(text):
     normalized = normalized.translate(
         str.maketrans(persian_digits + arabic_digits, "0123456789" * 2)
     )
-    normalized = normalized.replace("٬", "").replace(",", ".")
+    normalized = normalized.replace("٬", "").replace("٫", ".").replace(",", ".")
     if not normalized:
         raise ValueError
     value = float(normalized)
@@ -48,6 +50,18 @@ def calculate_diameter(chord, depth):
     return diameter, diameter / 2
 
 KV = r"""
+<SplashScreen>:
+    canvas.before:
+        Color:
+            rgba: (0.055, 0.09, 0.16, 1)
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    Image:
+        source: app.splash_image
+        fit_mode: "contain"
+
 <MainScreen>:
     orientation: "vertical"
     padding: dp(22)
@@ -72,6 +86,8 @@ KV = r"""
         font_size: "25sp"
         bold: True
         color: (1, 1, 1, 1)
+        halign: "right"
+        text_size: self.size
         size_hint_y: None
         height: dp(58)
 
@@ -80,6 +96,8 @@ KV = r"""
         font_name: "Persian"
         font_size: "15sp"
         color: (0.72, 0.8, 0.9, 1)
+        halign: "right"
+        text_size: self.size
         size_hint_y: None
         height: dp(34)
 
@@ -109,10 +127,11 @@ KV = r"""
 
         TextInput:
             id: chord
-            hint_text: "مثلاً 100"
-            input_filter: "float"
+            hint_text: app.fa_text("مثلاً 100")
+            input_filter: root.measurement_filter
             multiline: False
             halign: "center"
+            font_name: "Persian"
             font_size: "20sp"
             size_hint_y: None
             height: dp(48)
@@ -133,10 +152,11 @@ KV = r"""
 
         TextInput:
             id: depth
-            hint_text: "مثلاً 10"
-            input_filter: "float"
+            hint_text: app.fa_text("مثلاً 10")
+            input_filter: root.measurement_filter
             multiline: False
             halign: "center"
+            font_name: "Persian"
             font_size: "20sp"
             size_hint_y: None
             height: dp(48)
@@ -185,6 +205,8 @@ KV = r"""
             font_name: "Persian"
             font_size: "16sp"
             color: (0.72, 0.8, 0.9, 1)
+            halign: "right"
+            text_size: self.size
             size_hint_y: None
             height: dp(30)
 
@@ -201,6 +223,8 @@ KV = r"""
             font_name: "Persian"
             font_size: "17sp"
             color: (1, 1, 1, 1)
+            halign: "right"
+            text_size: self.size
 
         Label:
             id: status
@@ -208,6 +232,8 @@ KV = r"""
             font_name: "Persian"
             font_size: "13sp"
             color: (0.72, 0.8, 0.9, 1)
+            halign: "right"
+            text_size: self.size
 
     Widget:
 
@@ -216,11 +242,21 @@ KV = r"""
         font_name: "Persian"
         font_size: "13sp"
         color: (0.72, 0.8, 0.9, 1)
+        halign: "right"
+        text_size: self.size
         size_hint_y: None
         height: dp(42)
 """
 
 class MainScreen(BoxLayout):
+    @staticmethod
+    def measurement_filter(substring, from_undo):
+        return "".join(
+            character
+            for character in substring
+            if character.isdigit() or character in ".,٫٬"
+        )
+
     def calculate(self):
         try:
             chord = parse_measurement(self.ids.chord.text)
@@ -257,6 +293,11 @@ class MainScreen(BoxLayout):
         self.ids.radius.text = App.get_running_app().fa_text("شعاع: —")
         self.ids.status.text = App.get_running_app().fa_text("مقادیر پاک شدند")
 
+
+class SplashScreen(Screen):
+    pass
+
+
 class BazelanCircleApp(App):
     def fa_text(self, value):
         return fa(value)
@@ -265,6 +306,10 @@ class BazelanCircleApp(App):
     def background_image(self):
         return os.path.join(os.path.dirname(__file__), "background.jpg")
 
+    @property
+    def splash_image(self):
+        return os.path.join(os.path.dirname(__file__), "tamtam.png")
+
     def build(self):
         font_path = os.path.join(os.path.dirname(__file__), "PersianFont.ttf")
         if os.path.exists(font_path):
@@ -272,7 +317,16 @@ class BazelanCircleApp(App):
         else:
             LabelBase.register(name="Persian", fn_regular="Roboto")
         Builder.load_string(KV)
-        return MainScreen()
+        manager = ScreenManager()
+        manager.add_widget(SplashScreen(name="splash"))
+        main_screen = Screen(name="main")
+        main_screen.add_widget(MainScreen())
+        manager.add_widget(main_screen)
+        Clock.schedule_once(
+            lambda _dt: setattr(manager, "current", "main"),
+            3,
+        )
+        return manager
 
 if __name__ == "__main__":
     BazelanCircleApp().run()
