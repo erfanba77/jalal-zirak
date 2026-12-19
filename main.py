@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import math
 import os
 
 from kivy.app import App
@@ -6,7 +7,6 @@ from kivy.core.text import LabelBase
 from kivy.lang import Builder
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
-from kivy.properties import StringProperty
 
 try:
     import arabic_reshaper
@@ -17,6 +17,35 @@ try:
 except Exception:
     def fa(text):
         return str(text)
+
+
+def parse_measurement(text):
+    persian_digits = "۰۱۲۳۴۵۶۷۸۹"
+    arabic_digits = "٠١٢٣٤٥٦٧٨٩"
+    normalized = str(text).strip()
+    normalized = normalized.translate(
+        str.maketrans(persian_digits + arabic_digits, "0123456789" * 2)
+    )
+    normalized = normalized.replace("٬", "").replace(",", ".")
+    if not normalized:
+        raise ValueError
+    value = float(normalized)
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError
+    return value
+
+
+def calculate_diameter(chord, depth):
+    if not math.isfinite(chord) or not math.isfinite(depth):
+        raise ValueError
+    if chord <= 0 or depth <= 0:
+        raise ValueError
+    if depth > chord / 2:
+        raise ValueError("depth_exceeds_chord")
+    diameter = (chord ** 2) / (4 * depth) + depth
+    if not math.isfinite(diameter):
+        raise ValueError
+    return diameter, diameter / 2
 
 KV = r"""
 <MainScreen>:
@@ -194,26 +223,32 @@ KV = r"""
 class MainScreen(BoxLayout):
     def calculate(self):
         try:
-            chord = float(self.ids.chord.text.strip().replace(",", "."))
-            depth = float(self.ids.depth.text.strip().replace(",", "."))
-            if chord <= 0 or depth <= 0:
-                raise ValueError
-            if depth > chord / 2:
-                self.ids.status.text = App.get_running_app().fa_text(
-                    "خطا: عمق کمان نباید از نصف وتر بیشتر باشد."
-                )
-                return
-            diameter = (chord ** 2) / (4 * depth) + depth
-            radius = diameter / 2
+            chord = parse_measurement(self.ids.chord.text)
+            depth = parse_measurement(self.ids.depth.text)
+            try:
+                diameter, radius = calculate_diameter(chord, depth)
+            except ValueError as error:
+                if str(error) == "depth_exceeds_chord":
+                    self.ids.status.text = App.get_running_app().fa_text(
+                        "خطا: عمق کمان نباید از نصف وتر بیشتر باشد."
+                    )
+                    self.ids.diameter.text = "—"
+                    self.ids.radius.text = App.get_running_app().fa_text("شعاع: —")
+                    return
+                raise
             self.ids.diameter.text = f"{diameter:,.3f} mm"
             self.ids.radius.text = App.get_running_app().fa_text(
                 f"شعاع: {radius:,.3f} میلی‌متر"
             )
-            self.ids.status.text = App.get_running_app().fa_text("محاسبه با موفقیت انجام شد")
-        except ValueError:
+            self.ids.status.text = App.get_running_app().fa_text(
+                "محاسبه با موفقیت انجام شد"
+            )
+        except (ValueError, OverflowError):
             self.ids.status.text = App.get_running_app().fa_text(
                 "لطفاً وتر و عمق معتبر و بزرگ‌تر از صفر وارد کنید."
             )
+            self.ids.diameter.text = "—"
+            self.ids.radius.text = App.get_running_app().fa_text("شعاع: —")
 
     def clear_all(self):
         self.ids.chord.text = ""
@@ -236,7 +271,8 @@ class BazelanCircleApp(App):
             LabelBase.register(name="Persian", fn_regular=font_path)
         else:
             LabelBase.register(name="Persian", fn_regular="Roboto")
-        return Builder.load_string(KV)
+        Builder.load_string(KV)
+        return MainScreen()
 
 if __name__ == "__main__":
     BazelanCircleApp().run()
