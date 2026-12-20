@@ -9,16 +9,13 @@ from kivy.lang import Builder
 from kivy.metrics import dp
 from kivy.uix.screenmanager import Screen, ScreenManager
 from kivy.uix.boxlayout import BoxLayout
+from arabic_reshaper import reshape
+from bidi.algorithm import get_display
 
-try:
-    import arabic_reshaper
-    from bidi.algorithm import get_display
 
-    def fa(text):
-        return get_display(arabic_reshaper.reshape(str(text)), base_dir="R")
-except Exception:
-    def fa(text):
-        return str(text)
+def fa(text):
+    # SDL2 draws glyphs in input order, so shape Arabic letters before bidi reordering.
+    return get_display(reshape(str(text)), base_dir="R")
 
 
 def parse_measurement(text):
@@ -64,188 +61,281 @@ KV = r"""
 
 <MainScreen>:
     orientation: "vertical"
-    padding: dp(22)
-    spacing: dp(14)
+    padding: [dp(18), dp(14), dp(18), dp(14)]
 
     canvas.before:
         Color:
-            rgba: (1, 1, 1, 1)
+            rgba: (0.035, 0.055, 0.10, 1)
         Rectangle:
-            source: app.background_image
             pos: self.pos
             size: self.size
         Color:
-            rgba: (0.025, 0.05, 0.10, 0.64)
-        Rectangle:
-            pos: self.pos
-            size: self.size
+            rgba: (0.10, 0.31, 0.43, 0.16)
+        Ellipse:
+            pos: (self.right - dp(150), self.top - dp(205))
+            size: (dp(250), dp(250))
+        Color:
+            rgba: (0.92, 0.56, 0.16, 0.08)
+        Ellipse:
+            pos: (self.x - dp(125), self.y + dp(100))
+            size: (dp(220), dp(220))
 
-    Label:
-        text: app.fa_text("محاسبه‌گر قطر دایره")
-        font_name: "Persian"
-        font_size: "25sp"
-        bold: True
-        color: (1, 1, 1, 1)
-        halign: "right"
-        text_size: self.size
-        size_hint_y: None
-        height: dp(58)
+    ScrollView:
+        do_scroll_x: False
+        bar_width: dp(2)
+        scroll_type: ["bars", "content"]
 
-    Label:
-        text: app.fa_text("محاسبه قطر از روی طول وتر و عمق کمان")
-        font_name: "Persian"
-        font_size: "15sp"
-        color: (0.72, 0.8, 0.9, 1)
-        halign: "right"
-        text_size: self.size
-        size_hint_y: None
-        height: dp(34)
-
-    BoxLayout:
-        orientation: "vertical"
-        padding: dp(16)
-        spacing: dp(12)
-        size_hint_y: None
-        height: dp(205)
-
-        canvas.before:
-            Color:
-                rgba: (0.10, 0.15, 0.24, 0.86)
-            RoundedRectangle:
-                pos: self.pos
-                size: self.size
-                radius: [dp(16)]
-
-        Label:
-            text: app.fa_text("طول وتر (میلی‌متر)")
-            font_name: "Persian"
-            font_size: "16sp"
-            halign: "right"
-            text_size: self.size
+        GridLayout:
+            cols: 1
+            spacing: dp(13)
             size_hint_y: None
-            height: dp(30)
+            height: self.minimum_height
 
-        TextInput:
-            id: chord
-            hint_text: app.fa_text("مثلاً 100")
-            input_filter: root.measurement_filter
-            multiline: False
-            halign: "center"
-            font_name: "Persian"
-            font_size: "20sp"
-            size_hint_y: None
-            height: dp(48)
-            background_normal: ""
-            background_active: ""
-            background_color: (0.96, 0.97, 0.99, 1)
-            foreground_color: (0.08, 0.1, 0.14, 1)
-            cursor_color: (0.08, 0.1, 0.14, 1)
+            Label:
+                text: app.fa_text("محاسبه‌گر قطر دایره")
+                font_name: "Persian"
+                font_size: "27sp"
+                bold: True
+                color: (0.96, 0.98, 1, 1)
+                halign: "right"
+                text_size: self.size
+                size_hint_y: None
+                height: dp(54)
 
-        Label:
-            text: app.fa_text("عمق کمان (میلی‌متر)")
-            font_name: "Persian"
-            font_size: "16sp"
-            halign: "right"
-            text_size: self.size
-            size_hint_y: None
-            height: dp(30)
+            Label:
+                text: app.fa_text("محاسبه دقیق قطر از روی وتر و عمق کمان")
+                font_name: "Persian"
+                font_size: "15sp"
+                color: (0.60, 0.73, 0.82, 1)
+                halign: "right"
+                text_size: self.size
+                size_hint_y: None
+                height: dp(34)
 
-        TextInput:
-            id: depth
-            hint_text: app.fa_text("مثلاً 10")
-            input_filter: root.measurement_filter
-            multiline: False
-            halign: "center"
-            font_name: "Persian"
-            font_size: "20sp"
-            size_hint_y: None
-            height: dp(48)
-            background_normal: ""
-            background_active: ""
-            background_color: (0.96, 0.97, 0.99, 1)
-            foreground_color: (0.08, 0.1, 0.14, 1)
-            cursor_color: (0.08, 0.1, 0.14, 1)
+            BoxLayout:
+                orientation: "vertical"
+                padding: [dp(18), dp(14), dp(18), dp(14)]
+                spacing: dp(9)
+                size_hint_y: None
+                height: dp(230)
 
-    BoxLayout:
-        size_hint_y: None
-        height: dp(52)
-        spacing: dp(10)
+                canvas.before:
+                    Color:
+                        rgba: (0.075, 0.12, 0.19, 0.98)
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.size
+                        radius: [dp(20)]
+                    Color:
+                        rgba: (0.20, 0.72, 0.76, 0.95)
+                    RoundedRectangle:
+                        pos: (self.right - dp(4), self.y + dp(16))
+                        size: (dp(3), self.height - dp(32))
+                        radius: [dp(2)]
 
-        Button:
-            text: app.fa_text("محاسبه")
-            font_name: "Persian"
-            font_size: "18sp"
-            background_normal: ""
-            background_color: (0.95, 0.63, 0.12, 1)
-            color: (0.08, 0.1, 0.14, 1)
-            on_release: root.calculate()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(31)
+                    spacing: dp(8)
 
-        Button:
-            text: app.fa_text("پاک‌کردن")
-            font_name: "Persian"
-            font_size: "17sp"
-            background_normal: ""
-            background_color: (0.25, 0.32, 0.43, 1)
-            on_release: root.clear_all()
+                    Label:
+                        text: "mm"
+                        font_size: "12sp"
+                        bold: True
+                        color: (0.45, 0.88, 0.85, 1)
+                        size_hint_x: None
+                        width: dp(38)
 
-    BoxLayout:
-        orientation: "vertical"
-        padding: dp(18)
-        spacing: dp(8)
-        canvas.before:
-            Color:
-                rgba: (0.10, 0.15, 0.24, 0.86)
-            RoundedRectangle:
-                pos: self.pos
-                size: self.size
-                radius: [dp(16)]
+                    Label:
+                        text: app.fa_text("اندازه‌های قطعه")
+                        font_name: "Persian"
+                        font_size: "17sp"
+                        bold: True
+                        color: (0.94, 0.97, 1, 1)
+                        halign: "right"
+                        text_size: self.size
 
-        Label:
-            text: app.fa_text("نتیجه محاسبه")
-            font_name: "Persian"
-            font_size: "16sp"
-            color: (0.72, 0.8, 0.9, 1)
-            halign: "right"
-            text_size: self.size
-            size_hint_y: None
-            height: dp(30)
+                Label:
+                    text: app.fa_text("طول وتر")
+                    font_name: "Persian"
+                    font_size: "14sp"
+                    color: (0.77, 0.84, 0.90, 1)
+                    halign: "right"
+                    text_size: self.size
+                    size_hint_y: None
+                    height: dp(23)
 
-        Label:
-            id: diameter
-            text: "—"
-            font_size: "34sp"
-            bold: True
-            color: (1, 0.76, 0.25, 1)
+                TextInput:
+                    id: chord
+                    hint_text: app.fa_text("مثلاً 100")
+                    input_filter: root.measurement_filter
+                    multiline: False
+                    halign: "center"
+                    font_name: "Persian"
+                    font_size: "19sp"
+                    size_hint_y: None
+                    height: dp(46)
+                    padding: [dp(12), dp(10)]
+                    background_normal: ""
+                    background_active: ""
+                    background_color: (0.92, 0.96, 0.98, 1)
+                    foreground_color: (0.08, 0.14, 0.20, 1)
+                    cursor_color: (0.05, 0.58, 0.62, 1)
+                    selection_color: (0.10, 0.55, 0.60, 0.35)
 
-        Label:
-            id: radius
-            text: app.fa_text("شعاع: —")
-            font_name: "Persian"
-            font_size: "17sp"
-            color: (1, 1, 1, 1)
-            halign: "right"
-            text_size: self.size
+                Label:
+                    text: app.fa_text("عمق کمان")
+                    font_name: "Persian"
+                    font_size: "14sp"
+                    color: (0.77, 0.84, 0.90, 1)
+                    halign: "right"
+                    text_size: self.size
+                    size_hint_y: None
+                    height: dp(23)
 
-        Label:
-            id: status
-            text: app.fa_text("واحد تمام مقادیر: میلی‌متر")
-            font_name: "Persian"
-            font_size: "13sp"
-            color: (0.72, 0.8, 0.9, 1)
-            halign: "right"
-            text_size: self.size
+                TextInput:
+                    id: depth
+                    hint_text: app.fa_text("مثلاً 10")
+                    input_filter: root.measurement_filter
+                    multiline: False
+                    halign: "center"
+                    font_name: "Persian"
+                    font_size: "19sp"
+                    size_hint_y: None
+                    height: dp(46)
+                    padding: [dp(12), dp(10)]
+                    background_normal: ""
+                    background_active: ""
+                    background_color: (0.92, 0.96, 0.98, 1)
+                    foreground_color: (0.08, 0.14, 0.20, 1)
+                    cursor_color: (0.05, 0.58, 0.62, 1)
+                    selection_color: (0.10, 0.55, 0.60, 0.35)
 
-    Widget:
+            BoxLayout:
+                size_hint_y: None
+                height: dp(54)
+                spacing: dp(10)
 
-    Label:
-        text: app.fa_text("فرمول: قطر = (وتر × وتر) ÷ (۴ × عمق) + عمق")
-        font_name: "Persian"
-        font_size: "13sp"
-        color: (0.72, 0.8, 0.9, 1)
-        halign: "right"
-        text_size: self.size
-        size_hint_y: None
-        height: dp(42)
+                Button:
+                    text: app.fa_text("پاک‌کردن")
+                    font_name: "Persian"
+                    font_size: "16sp"
+                    background_normal: ""
+                    background_down: ""
+                    background_color: (0.14, 0.22, 0.31, 1)
+                    color: (0.82, 0.88, 0.94, 1)
+                    on_release: root.clear_all()
+
+                Button:
+                    text: app.fa_text("محاسبه قطر")
+                    font_name: "Persian"
+                    font_size: "17sp"
+                    bold: True
+                    background_normal: ""
+                    background_down: ""
+                    background_color: (0.20, 0.72, 0.76, 1)
+                    color: (0.035, 0.10, 0.14, 1)
+                    on_release: root.calculate()
+
+            BoxLayout:
+                orientation: "vertical"
+                padding: [dp(18), dp(14), dp(18), dp(14)]
+                spacing: dp(4)
+                size_hint_y: None
+                height: dp(164)
+
+                canvas.before:
+                    Color:
+                        rgba: (0.075, 0.12, 0.19, 0.98)
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.size
+                        radius: [dp(20)]
+                    Color:
+                        rgba: (0.95, 0.66, 0.25, 0.95)
+                    RoundedRectangle:
+                        pos: (self.right - dp(4), self.y + dp(16))
+                        size: (dp(3), self.height - dp(32))
+                        radius: [dp(2)]
+
+                Label:
+                    text: app.fa_text("قطر دایره")
+                    font_name: "Persian"
+                    font_size: "15sp"
+                    color: (0.70, 0.81, 0.88, 1)
+                    halign: "right"
+                    text_size: self.size
+                    size_hint_y: None
+                    height: dp(27)
+
+                Label:
+                    id: diameter
+                    text: "—"
+                    font_name: "Roboto"
+                    font_size: "35sp"
+                    bold: True
+                    color: (1, 0.78, 0.34, 1)
+
+                Label:
+                    id: radius
+                    text: app.fa_text("شعاع: —")
+                    font_name: "Persian"
+                    font_size: "15sp"
+                    color: (0.94, 0.97, 1, 1)
+                    halign: "right"
+                    text_size: self.size
+
+                Label:
+                    id: status
+                    text: app.fa_text("همه اندازه‌ها بر حسب میلی‌متر")
+                    font_name: "Persian"
+                    font_size: "12sp"
+                    color: (0.60, 0.73, 0.82, 1)
+                    halign: "right"
+                    text_size: self.size
+
+            BoxLayout:
+                orientation: "vertical"
+                padding: [dp(16), dp(10), dp(16), dp(10)]
+                spacing: dp(3)
+                size_hint_y: None
+                height: dp(79)
+
+                canvas.before:
+                    Color:
+                        rgba: (0.06, 0.10, 0.16, 0.94)
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.size
+                        radius: [dp(16)]
+
+                Label:
+                    text: app.fa_text("فرمول محاسبه")
+                    font_name: "Persian"
+                    font_size: "12sp"
+                    color: (0.55, 0.78, 0.82, 1)
+                    halign: "right"
+                    text_size: self.size
+                    size_hint_y: None
+                    height: dp(20)
+
+                Label:
+                    text: "D = (L × L) / (4 × h) + h"
+                    font_name: "Roboto"
+                    font_size: "13sp"
+                    color: (0.81, 0.87, 0.92, 1)
+                    halign: "center"
+                    text_size: self.size
+                    size_hint_y: None
+                    height: dp(20)
+
+                Label:
+                    text: app.fa_text("وتر و عمق کمان را در فرمول قرار دهید")
+                    font_name: "Persian"
+                    font_size: "11sp"
+                    color: (0.60, 0.73, 0.82, 1)
+                    halign: "right"
+                    text_size: self.size
 """
 
 class MainScreen(BoxLayout):
